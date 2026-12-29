@@ -1,5 +1,5 @@
 {{ define "main" }}
-<section class="hd">{{ if eq .Kind "term" }}<nav class="crumb" aria-label="Breadcrumb"><a class="u" href="{{ site.Home.RelPermalink }}">Home</a> / {{ if eq .Data.Plural "series" }}<a class="u" href="{{ "series/" | relURL }}">Series</a>{{ else }}<a class="u" href="{{ "posts/" | relURL }}">Posts</a>{{ end }}</nav>{{ end }}
+<section class="hd">{{ if eq .Kind "term" }}<nav class="crumb" aria-label="Breadcrumb">{{ range $i, $c := partial "crumbs.html" . }}{{ if $i }} / {{ end }}<a class="u" href="{{ $c.RelPermalink }}">{{ cond $c.IsHome "Home" $c.LinkTitle }}</a>{{ end }}</nav>{{ end }}
 <h1>{{ .Title }}</h1>{{ with .RawSummary }}<p class="lede">{{ . }}</p>{{ end }}</section>
 {{ with .Content }}<div class="body" style="margin-top:28px">{{ . }}</div>{{ end }}
 {{ if and (eq .Kind "term") (eq .Data.Plural "series") }}
@@ -15,6 +15,6 @@
 {{- end }}
 </ol>{{ else }}<p class="empty" style="margin-top:44px">Nothing here yet.</p>{{ end }}
 {{ else }}
-{{ $p := .Paginate .Pages }}{{ partial "list.html" $p.Pages }}{{ partial "pages.html" $p }}
+{{ $p := partial "paginator.html" . }}{{ partial "list.html" $p.Pages }}{{ partial "pages.html" $p }}
 {{ end }}
 {{ end }}

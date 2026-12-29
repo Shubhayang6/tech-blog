@@ -1,0 +1,20 @@
+{{- $me := printf "%s#person" site.Home.Permalink -}}
+{{- $site := printf "%s#website" site.Home.Permalink -}}
+{{- $ref := dict "@id" $me -}}
+{{- $graph := slice
+  (dict "@type" "WebSite" "@id" $site "url" site.Home.Permalink "name" site.Title "description" site.Params.description "inLanguage" "en" "publisher" $ref)
+  (dict "@type" "Person" "@id" $me "name" site.Params.owner "url" (absURL "about/") "jobTitle" site.Params.jobTitle "knowsAbout" site.Params.knowsAbout "sameAs" site.Params.sameAs) -}}
+{{- if eq .Path "/about" -}}
+  {{- $graph = $graph | append (dict "@type" "ProfilePage" "@id" (print .Permalink "#page") "url" .Permalink "name" (.Params.headtitle | default .Title) "isPartOf" (dict "@id" $site) "mainEntity" $ref) -}}
+{{- end -}}
+{{- if and .IsPage (eq .Type "posts") -}}
+  {{- $post := dict "@type" "BlogPosting" "@id" (print .Permalink "#post") "url" .Permalink "mainEntityOfPage" .Permalink "headline" .Title "datePublished" (.Date.Format "2006-01-02") "dateModified" (.Lastmod.Format "2006-01-02") "image" (absURL "og.png") "inLanguage" "en" "author" (dict "@type" "Person" "@id" $me "name" site.Params.owner "url" (absURL "about/")) "isPartOf" (dict "@id" $site) -}}
+  {{- with .RawSummary }}{{ $post = merge $post (dict "description" (plainify .)) }}{{ end -}}
+  {{- $graph = $graph | append $post -}}
+  {{- $items := slice -}}
+  {{- range $i, $p := (partial "crumbs.html" .) | append . -}}
+    {{- $items = $items | append (dict "@type" "ListItem" "position" (add $i 1) "name" (cond $p.IsHome "Home" $p.LinkTitle) "item" $p.Permalink) -}}
+  {{- end -}}
+  {{- $graph = $graph | append (dict "@type" "BreadcrumbList" "@id" (print .Permalink "#crumbs") "itemListElement" $items) -}}
+{{- end -}}
+<script type="application/ld+json">{{ dict "@context" "https://schema.org" "@graph" $graph | jsonify | safeJS }}</script>

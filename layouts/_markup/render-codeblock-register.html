@@ -17,13 +17,13 @@
 {{- $fields = $fields | append (dict "hi" $hi "lo" $lo "name" (index $m 3) "ilo" (index $m 5) "access" (index $m 6) "text" (index $m 7)) -}}
 {{- end -}}{{- end -}}{{- end -}}{{- end -}}
 {{- range $mark -}}{{- if ge . $width -}}{{- errorf "%s: register mark: bit %d is outside the register" $where . -}}{{- end -}}{{- end -}}
-{{- $aria := slice -}}{{- range $fields -}}{{- $aria = $aria | append (printf "%d to %d %s %s" .hi .lo .name .text) -}}{{- end -}}
+{{- $aria := slice -}}{{- range $fields -}}{{- $aria = $aria | append (printf "%d to %d %s%s %s" .hi .lo .name (cond (ne .access "") (print " " .access) "") .text) -}}{{- end -}}
 {{- $whole := slice -}}
 <figure class="reg wide"><div class="scroll" tabindex="0" role="group" aria-label="{{ $name | default "Register" }}, {{ $width }} bits. {{ delimit $aria ". " }}"><div class="regs">
 {{- $tops := cond (eq $width 32) (slice 31 15) (slice (sub $width 1)) -}}
 {{- range $top := $tops -}}{{- $low := math.Max 0 (sub $top 15) | int -}}{{- $one := false -}}
 {{- range $fields -}}{{- if and (eq .hi $top) (eq .lo $low) -}}{{- $one = . -}}{{- $whole = $whole | append .hi -}}{{- end -}}{{- end -}}
-<div class="half"><b>{{ if $one }}{{ $one.name }}{{ else }}Bits {{ $top }} to {{ $low }}{{ end }}</b><span>{{ if $one }}{{ $one.text }}{{ end }}</span></div><div class="bits{{ if lt (sub $top $low) 8 }} b8{{ end }}">
+<div class="half"><b>{{ if $one }}{{ $one.hi }}:{{ $one.lo }} {{ $one.name }}{{ with $one.access }} {{ . }}{{ end }}{{ else }}Bits {{ $top }} to {{ $low }}{{ end }}</b><span>{{ if $one }}{{ $one.text }}{{ end }}</span></div><div class="bits{{ if lt (sub $top $low) 8 }} b8{{ end }}">
 {{- range $b := seq $top -1 $low -}}{{- $label := "–" -}}
 {{- range $fields -}}{{- if and (le $b .hi) (ge $b .lo) -}}{{- $label = .name -}}{{- if ne .ilo "" -}}{{- $label = printf "%s%d" .name (add (int .ilo) (sub $b .lo)) -}}{{- end -}}{{- end -}}{{- end -}}
 <span class="bit{{ if in $mark $b }} on{{ end }}"><i>{{ $b }}</i>{{ $label }}</span>
@@ -31,4 +31,9 @@
 {{- end -}}
 {{- $rest := slice -}}{{- range $fields -}}{{- if not (and (in $whole .hi) (in $tops .hi)) -}}{{- $rest = $rest | append . -}}{{- end -}}{{- end -}}
 {{- with $rest -}}<dl class="fields">{{ range . }}<div><dt>{{ if eq .hi .lo }}{{ .hi }}{{ else }}{{ .hi }}:{{ .lo }}{{ end }} {{ .name }}{{ with .access }} <span>{{ . }}</span>{{ end }}</dt><dd>{{ .text }}</dd></div>{{ end }}</dl>{{- end -}}
-</div></div>{{ $c := cond (and (ne $name "") (ne $cap "")) (printf "%s. %s" $name $cap) (print $name $cap) }}{{ with $c }}<figcaption class="cap">{{ . }}</figcaption>{{ end }}</figure>
+</div></div>{{- $c := cond (and (ne $name "") (ne $cap "")) (printf "%s. %s" $name $cap) (print $name $cap) -}}
+{{- with $mark -}}{{- $said := slice -}}{{- range $b := sort (uniq .) "value" "desc" -}}{{- $label := "" -}}
+{{- range $fields -}}{{- if and (le $b .hi) (ge $b .lo) -}}{{- $label = .name -}}{{- if ne .ilo "" -}}{{- $label = printf "%s%d" .name (add (int .ilo) (sub $b .lo)) -}}{{- end -}}{{- end -}}{{- end -}}
+{{- $said = $said | append (cond (ne $label "") (printf "bit %d (%s)" $b $label) (printf "bit %d" $b)) -}}{{- end -}}
+{{- if ne $c "" -}}{{- $c = print $c (cond (gt (len (findRE `[.!?]$` $c)) 0) " " ". ") -}}{{- end -}}{{- $c = printf "%sMarked: %s." $c (delimit $said ", ") -}}{{- end -}}
+{{ with $c }}<figcaption class="cap">{{ . }}</figcaption>{{ end }}</figure>

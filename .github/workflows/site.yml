@@ -29,6 +29,8 @@ jobs:
           sudo dpkg -i "$RUNNER_TEMP/hugo.deb"
       - name: Build
         run: hugo --minify
+      - name: Check titles, search data and sitemap
+        run: node --test tests/seo.test.js
       - name: Read the Firebase project from the key
         id: firebase
         env:

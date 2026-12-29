@@ -7,10 +7,18 @@ buildFuture = true # a post dated today shows at once, whatever the time zone
 
 [params]
   owner = "Shubhayan Ghosh"
-  line = "Embedded software engineer. I write about how hardware behaves when you talk to it directly."
-  description = "Notes on embedded systems by Shubhayan Ghosh: registers, drivers, runtimes and in-vehicle networks."
+  line = "Embedded software engineer working on automotive gateway ECUs. I write about how hardware behaves when you talk to it directly."
+  description = "Shubhayan Ghosh is an embedded software engineer: automotive gateway ECUs, AUTOSAR MCAL and LLVM toolchains. Notes on registers, drivers and in-vehicle networks."
+  headtitle = "Shubhayan Ghosh, Embedded Software Engineer"
+  # Facts for search engines and AI tools (layouts/_partials/schema.html). Add only what is true, public and also visible on the About page.
+  jobTitle = "Embedded software engineer"
+  knowsAbout = ["Embedded systems", "AUTOSAR MCAL", "LLVM", "In-vehicle networking"]
+  sameAs = ["https://github.com/Shubhayang6", "https://linkedin.com/in/ghoshshubhayan", "https://medium.com/@shubhayan.tech", "https://leetcode.com/u/ShubhayanGhosh/"]
   github = "https://github.com/Shubhayang6"
   linkedin = "https://linkedin.com/in/ghoshshubhayan"
+
+[frontmatter]
+  lastmod = ["lastmod", "date"] # never from git: that would claim updates that did not happen
 
 [taxonomies]
   topic = "topics"
@@ -19,6 +27,7 @@ buildFuture = true # a post dated today shows at once, whatever the time zone
 
 [pagination]
   pagerSize = 10
+  disableAliases = true
 
 [outputs]
   home = ["html", "rss", "json"]

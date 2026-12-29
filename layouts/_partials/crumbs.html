@@ -1,0 +1,5 @@
+{{- /* The pages above this one. The visible breadcrumb and the structured data both use it. */ -}}
+{{- $up := site.GetPage "/posts" -}}
+{{- if eq .Kind "term" }}{{ if eq .Data.Plural "series" }}{{ $up = site.GetPage "/series" }}{{ end }}
+{{- else }}{{ with .GetTerms "topics" }}{{ $up = index . 0 }}{{ end }}{{ end -}}
+{{- return slice site.Home $up -}}

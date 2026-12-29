@@ -51,9 +51,30 @@ These lines sit between two `---` lines at the top of the file.
 | `series`, `part` | No | `["LED from a browser"]`, `1` |
 | `board`, `toolchain` | No | `"NUCLEO-F446RE"`, `"gcc 13.2, -O2"` |
 | `code` | No | a link to the code on GitHub |
+| `lastmod` | No | `2027-01-31`. The "Updated" date. Add it only when the facts change, not for typos |
 | `draft` | No | `true` |
 
 Do not repeat the title in the text. Start sections with `##`.
+
+## Make it easy to find and quote
+
+Search engines and AI tools use the same things: a clear title, a direct answer and real detail. There is no trick that replaces them.
+
+**Pick the topic.** Start from something you had to look up, debug or measure. Write down the words you typed into the search box. Search for them. If the web already answers it well, narrow the topic or add your own measurement.
+
+**Write it so it can be found:**
+
+- **Title:** the task or the symptom, plus the part or tool. For example, "STM32F446RE: why a GPIO write does nothing before the clock is enabled". One post, one question.
+- **Summary:** the answer, in one or two sentences. Not "In this post".
+- **First paragraph under a heading:** answer that heading. Name the register or part instead of writing "it", so the paragraph makes sense on its own.
+- **Numbers:** say how you got them. "On [exact part], with [compiler and flags] at [clock], [operation] took [value], measured with [method, number of runs]."
+- **Error messages:** paste the text, not only a screenshot.
+- **Sources:** link the reference manual or errata, with its revision.
+- **Pictures:** say in a sentence what the picture shows.
+
+For anything close to your job, use only public documents and your own boards.
+
+[SEARCH.md](SEARCH.md) covers what to do after you publish.
 
 ## Special blocks
 

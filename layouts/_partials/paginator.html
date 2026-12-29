@@ -1,0 +1,4 @@
+{{- $p := false -}}
+{{- if .IsHome }}{{ $p = .Paginate (where site.RegularPages "Type" "posts") }}
+{{- else if and (not .IsPage) (ne .Kind "taxonomy") (ne .Type "projects") (ne .Kind "404") (not (and (eq .Kind "term") (eq .Data.Plural "series"))) }}{{ $p = .Paginate .Pages }}{{ end -}}
+{{- return $p -}}

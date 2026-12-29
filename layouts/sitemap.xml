@@ -1,0 +1,6 @@
+{{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{{- range where site.Pages "Kind" "!=" "404" }}{{ if and .Permalink (partial "indexable.html" .) }}
+<url><loc>{{ .Permalink }}</loc>{{ if and .IsPage (not .Lastmod.IsZero) }}<lastmod>{{ .Lastmod.Format "2006-01-02" }}</lastmod>{{ end }}</url>
+{{- end }}{{ end }}
+</urlset>

@@ -1,0 +1,7 @@
+{{- /* Decides if search engines should list a page. The noindex tag and the sitemap both use it. Pages open up by themselves as posts arrive. */ -}}
+{{- $ok := true -}}
+{{- if eq .Kind "404" }}{{ $ok = false }}
+{{- else if eq .Kind "term" }}{{ $ok = and (ne .Data.Plural "tags") (ge (len .Pages) (cond (eq .Data.Plural "series") 2 3)) }}
+{{- else if eq .Kind "taxonomy" }}{{ $ok = false }}{{ if ne .Data.Plural "tags" }}{{ range .Pages }}{{ if partial "indexable.html" . }}{{ $ok = true }}{{ end }}{{ end }}{{ end }}
+{{- else if eq .Kind "section" }}{{ $ok = gt (len .Pages) 0 }}{{ end -}}
+{{- return $ok -}}

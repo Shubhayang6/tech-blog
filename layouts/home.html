@@ -1,7 +1,7 @@
 {{ define "main" }}
 <section class="hd"><h1>{{ site.Params.owner }}</h1><p class="lede">{{ site.Params.line }}</p>
 <div class="social"><a href="{{ site.Params.github }}" aria-label="GitHub">{{ partial "icon.html" (dict "name" "github" "size" 22) }}</a><a href="{{ site.Params.linkedin }}" aria-label="LinkedIn">{{ partial "icon.html" (dict "name" "linkedin" "size" 22) }}</a><a href="{{ "index.xml" | relURL }}" aria-label="RSS feed">{{ partial "icon.html" (dict "name" "rss" "size" 22) }}</a></div></section>
-{{ $p := .Paginate (where site.RegularPages "Type" "posts") }}
+{{ $p := partial "paginator.html" . }}
 {{ partial "list.html" $p.Pages }}
 {{ partial "pages.html" $p }}
 {{ end }}

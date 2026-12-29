@@ -140,7 +140,7 @@
     for (let top = r.width - 1; top > 0; top -= 16) {
       const low = Math.max(0, top - 15), f = at(top), one = f && f.hi === top && f.lo === low;
       if (one) whole.add(f);
-      h += '<div class="half"><b>' + (one ? esc(f.name) : 'Bits ' + top + ' to ' + low) + '</b><span>' + (one ? esc(f.text) : '') + '</span></div><div class="bits' + (top - low < 8 ? ' b8' : '') + '">';
+      h += '<div class="half"><b>' + (one ? f.hi + ':' + f.lo + ' ' + esc(f.name) + (f.access ? ' ' + f.access : '') : 'Bits ' + top + ' to ' + low) + '</b><span>' + (one ? esc(f.text) : '') + '</span></div><div class="bits' + (top - low < 8 ? ' b8' : '') + '">';
       for (let b = top; b >= low; b--) {
         const x = at(b), label = !x ? '\u2013' : x.ilo === null ? x.name : x.name + (x.ilo + b - x.lo);
         h += '<span class="bit' + (r.mark.includes(b) ? ' on' : '') + '"><i>' + b + '</i>' + esc(label) + '</span>';
@@ -149,8 +149,10 @@
     }
     const rest = r.fields.filter((f) => !whole.has(f));
     if (rest.length) h += '<dl class="fields">' + rest.map((f) => '<div><dt>' + (f.hi === f.lo ? f.hi : f.hi + ':' + f.lo) + ' ' + esc(f.name) + (f.access ? ' <span>' + f.access + '</span>' : '') + '</dt><dd>' + esc(f.text) + '</dd></div>').join('') + '</dl>';
-    const cap = [r.name, r.caption].filter(Boolean).join('. ');
-    return '<figure class="reg wide"><div class="scroll" tabindex="0" role="group" aria-label="' + esc((r.name || 'Register') + ', ' + r.width + ' bits. ' + r.fields.map((f) => f.hi + ' to ' + f.lo + ' ' + f.name + ' ' + f.text).join('. ')) + '"><div class="regs">' + h + '</div></div>' + (cap ? '<figcaption class="cap">' + esc(cap) + '</figcaption>' : '') + '</figure>\n';
+    let cap = [r.name, r.caption].filter(Boolean).join('. ');
+    const marked = [...new Set(r.mark)].sort((a, b) => b - a).map((b) => { const x = at(b); return 'bit ' + b + (x ? ' (' + (x.ilo === null ? x.name : x.name + (x.ilo + b - x.lo)) + ')' : ''); });
+    if (marked.length) cap += (cap ? (/[.!?]$/.test(cap) ? ' ' : '. ') : '') + 'Marked: ' + marked.join(', ') + '.';
+    return '<figure class="reg wide"><div class="scroll" tabindex="0" role="group" aria-label="' + esc((r.name || 'Register') + ', ' + r.width + ' bits. ' + r.fields.map((f) => f.hi + ' to ' + f.lo + ' ' + f.name + (f.access ? ' ' + f.access : '') + ' ' + f.text).join('. ')) + '"><div class="regs">' + h + '</div></div>' + (cap ? '<figcaption class="cap">' + esc(cap) + '</figcaption>' : '') + '</figure>\n';
   }
 
   /* ---- Lines and endings ---- */
@@ -389,7 +391,7 @@
   };
   /* null when there are no details. "odd" names the lines written in a way the form cannot edit. */
   function readPost(src) {
-    const p = postLines(src); if (!p) return null; const d = { title: '', summary: '', date: '', topics: [], tags: [], series: [], part: '', board: '', toolchain: '', code: '', draft: false, odd: [] };
+    const p = postLines(src); if (!p) return null; const d = { title: '', summary: '', date: '', lastmod: '', topics: [], tags: [], series: [], part: '', board: '', toolchain: '', code: '', draft: false, odd: [] };
     for (const l of p.out) {
       if (!(l.key in d) || l.key === 'odd') continue; let v;
       if (LISTS.includes(l.key)) {
@@ -397,7 +399,7 @@
         else if (/^\[.*\]$/.test(l.value)) v = (l.value.slice(1, -1).match(/"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,]+/g) || []).map((x) => x.trim()).filter(Boolean).map(scalar);
         else { const x = scalar(l.value); v = x === undefined ? undefined : x ? [x] : []; }
         if (!v || v.some((x) => x === undefined)) { d.odd.push(l.key); continue; }
-      } else { v = l.more.length ? undefined : scalar(l.value); if (v === undefined) { d.odd.push(l.key); continue; } if (l.key === 'draft') v = v === 'true'; if (l.key === 'date') v = v.slice(0, 10); }
+      } else { v = l.more.length ? undefined : scalar(l.value); if (v === undefined) { d.odd.push(l.key); continue; } if (l.key === 'draft') v = v === 'true'; if (l.key === 'date' || l.key === 'lastmod') v = v.slice(0, 10); }
       d[l.key] = v;
     }
     return d;
@@ -405,7 +407,7 @@
   function setPost(src, key, value) {
     const p = postLines(src); if (!p) return src; const nl = eol(src), old = p.out.find((x) => x.key === key);
     const q = (s) => JSON.stringify(toLF(String(s)).replace(/\n/g, ' ')), empty = Array.isArray(value) ? !value.length : value === '' || value === false;
-    const text = empty && key !== 'title' ? '' : key + ': ' + (Array.isArray(value) ? '[' + value.map(q).join(', ') + ']' : key === 'draft' || (key === 'part' && /^\d+$/.test(value)) || (key === 'date' && /^\d{4}-\d\d-\d\d$/.test(value)) ? value : q(value)) + nl;
+    const text = empty && key !== 'title' ? '' : key + ': ' + (Array.isArray(value) ? '[' + value.map(q).join(', ') + ']' : key === 'draft' || (key === 'part' && /^\d+$/.test(value)) || ((key === 'date' || key === 'lastmod') && /^\d{4}-\d\d-\d\d$/.test(value)) ? value : q(value)) + nl;
     return old ? src.slice(0, old.start) + text + src.slice(old.end) : src.slice(0, p.close) + text + src.slice(p.close);
   }
   const postEnd = (src) => { const m = FM.exec(src); return m ? m[0].length : 0; };

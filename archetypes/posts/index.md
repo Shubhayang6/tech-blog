@@ -9,6 +9,7 @@ tags: []
 # board: "NUCLEO-F446RE"
 # toolchain: "arm-none-eabi-gcc 13.2, -O2"
 # code: "https://github.com/Shubhayang6/..."
+# lastmod: 2027-01-31   only when the facts change
 draft: true
 ---
 

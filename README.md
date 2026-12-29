@@ -3,6 +3,7 @@
 An embedded systems blog: <https://shubhayanghosh.com>. Built with [Hugo](https://gohugo.io), with no server and no tracking.
 
 - **[WRITING.md](WRITING.md)**: how to write and publish a post
+- **[SEARCH.md](SEARCH.md)**: being found in Google, Bing and AI tools
 - **[DESIGN.md](DESIGN.md)**: colours, type, spacing and components
 
 ## Run it
