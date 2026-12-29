@@ -33,7 +33,7 @@ They also need Python 3 and Hugo. Set `HUGO` to its path if it is not on yours.
 
 ## Publishing
 
-Every push to `main` builds the site and sends it to GitHub Pages (`.github/workflows/site.yml`).
+Every push to `main` builds the site and sends it to Firebase Hosting (`.github/workflows/site.yml`, `firebase.json`). **[HOSTING.md](HOSTING.md)** has the one-time setup.
 
 ## Credits
 

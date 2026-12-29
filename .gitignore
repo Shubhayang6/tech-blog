@@ -2,3 +2,10 @@ node_modules/
 public/
 resources/
 .hugo_build.lock
+.firebase/
+firebase-debug.log
+# Firebase keys must never be committed
+*firebase-adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
+gha-creds-*.json
