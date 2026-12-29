@@ -1,0 +1,16 @@
+{{ define "main" }}
+{{- if or (not .Title) .Date.IsZero }}{{ errorf "%s needs a title and a date in its post details (the lines between the two --- at the top)" .File.Path }}{{ end -}}
+<header class="hd"><nav class="crumb" aria-label="Breadcrumb"><a class="u" href="{{ site.Home.RelPermalink }}">Home</a> / {{ with .GetTerms "topics" }}{{ with index . 0 }}<a class="u" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ end }}{{ else }}<a class="u" href="{{ "posts/" | relURL }}">Posts</a>{{ end }}</nav>
+<h1>{{ .Title }}</h1>
+{{ with .RawSummary }}<p class="lede">{{ . }}</p>{{ end }}
+<div class="meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time> · {{ .ReadingTime }} min{{ with .Params.code }} · <a class="u" href="{{ . }}">Code on GitHub</a>{{ end }}</div>
+{{ with .GetTerms "series" }}{{ with index . 0 }}<div class="series">{{ with $.Params.part }}Part {{ . }} of {{ end }}{{ if $.Params.part }}{{ len .Pages }} · {{ end }}<a class="u" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></div>{{ end }}{{ end }}
+</header>
+{{ if gt (len .Fragments.Headings) 0 }}{{ if gt (len (findRE `<a ` .TableOfContents)) 1 }}<details class="toc"><summary>Contents {{ partial "icon.html" (dict "name" "chevron" "size" 16) }}</summary>{{ .TableOfContents }}</details>{{ end }}{{ end }}
+<article class="body" style="margin-top:32px">
+{{ if or .Params.board .Params.toolchain }}<dl class="setup" aria-label="Test setup">{{ with .Params.board }}<div><dt>Board</dt><dd>{{ . }}</dd></div>{{ end }}{{ with .Params.toolchain }}<div><dt>Toolchain</dt><dd>{{ . }}</dd></div>{{ end }}</dl>{{ end }}
+{{ .Content }}
+</article>
+{{ with .GetTerms "tags" }}<nav class="tags" aria-label="Tags">{{ range . }}<a class="u" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ end }}</nav>{{ end }}
+{{ if or .PrevInSection .NextInSection }}<nav class="pn" aria-label="Previous and next" style="margin-top:32px">{{ with .PrevInSection }}<a href="{{ .RelPermalink }}"><small>Previous</small>{{ .Title }}</a>{{ else }}<span></span>{{ end }}{{ with .NextInSection }}<a href="{{ .RelPermalink }}"><small>Next</small>{{ .Title }}</a>{{ else }}<span></span>{{ end }}</nav>{{ end }}
+{{ end }}

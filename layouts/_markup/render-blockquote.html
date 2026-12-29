@@ -1,0 +1,6 @@
+{{- if eq .Type "alert" -}}
+{{- $w := in (slice "warning" "caution") .AlertType -}}
+<aside class="note{{ if $w }} warn{{ end }}"><b>{{ partial "icon.html" (dict "name" (cond $w "warn" "note") "size" 16) }}{{ title .AlertType }}</b>{{ .Text }}</aside>
+{{- else -}}
+<blockquote>{{ .Text }}</blockquote>
+{{- end }}

@@ -1,0 +1,10 @@
+<dialog class="dlg" id="find" aria-label="Search and commands">
+<div class="sr" role="status" id="count"></div>
+<div class="top">{{ partial "icon.html" (dict "name" "search") }}<input type="text" id="q" role="combobox" aria-expanded="true" aria-controls="res" aria-label="Search posts and commands" placeholder="Search posts and commands" autocomplete="off"><button type="button" class="tb" data-close>Close</button></div>
+<ul class="res" id="res" role="listbox" aria-label="Results"></ul>
+<div class="hint"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
+</dialog>
+<dialog class="dlg" id="keys" aria-label="Keyboard shortcuts"><div class="keys"><h2>Keyboard shortcuts</h2><ul>
+<li>Search and commands <span><kbd data-mod="K"></kbd> <kbd>/</kbd></span></li><li>Light or dark <kbd>T</kbd></li><li>Focus mode <kbd>F</kbd></li><li>This list <kbd>?</kbd></li></ul>
+<div class="act"><button type="button" class="btn" data-do="single"></button><button type="button" class="btn" data-close>Close</button></div></div></dialog>
+<div class="sr" role="status" id="say"></div>

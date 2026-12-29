@@ -66,7 +66,7 @@
   R.table_close = () => '</table></div>\n';
   R.th_open = R.td_open = (t, i) => { const a = /text-align:(\w+)/.exec(t[i].attrGet('style') || ''); return '<' + t[i].tag + (a ? ' class="a-' + a[1] + '"' : '') + '>'; };
   R.fence = (t, i) => {
-    const info = md.utils.unescapeAll(t[i].info).trim(), lang = info.split(/\s+/)[0] || '', file = info.slice(lang.length).trim();
+    const { lang, file } = fenceInfo(md.utils.unescapeAll(t[i].info));
     if (lang === 'register') return registerHtml(t[i].content);
     return codeHtml(t[i].content, lang, file);
   };
@@ -93,6 +93,12 @@
       at = m.index + m[0].length;
     }
     return out + esc(code.slice(at));
+  }
+  /* The line after ```: c {file="led.c"}. The older form, c led.c, is still read. */
+  function fenceInfo(info) {
+    const m = /^([^\s{]*)\s*([\s\S]*)$/.exec(info.trim()), a = /^\{([\s\S]*)\}$/.exec(m[2]); if (!a) return { lang: m[1], file: m[2], extra: '' };
+    const f = /(^|[\s,])file\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,}]+))/.exec(a[1]);
+    return { lang: m[1], file: f ? f[2] || f[3] || f[4] || '' : '', extra: (f ? a[1].replace(f[0], '') : a[1]).trim() };
   }
   function codeHtml(code, lang, file) {
     const name = file || lang || 'Code';
@@ -223,9 +229,9 @@
       }
       case 'bullet_list_open': case 'ordered_list_open': b.type = t.some((x) => x.type === 'list_item_open' && /task/.test(x.attrGet('class') || '')) ? 'tasks' : t[0].type === 'bullet_list_open' ? 'bullets' : 'numbers'; break;
       case 'fence': {
-        const info = t[0].info.trim(), lang = info.split(/\s+/)[0] || '';
-        b.type = lang === 'register' ? 'register' : 'code';
-        b.data = { lang, file: info.slice(lang.length).trim(), code: t[0].content.replace(/\n$/, '') }; break;
+        const info = fenceInfo(t[0].info);
+        b.type = info.lang === 'register' ? 'register' : 'code';
+        b.data = { ...info, code: t[0].content.replace(/\n$/, '') }; break;
       }
       case 'code_block': b.type = 'raw'; b.data.label = 'Indented code'; break;
       case 'table_open': {
@@ -256,7 +262,8 @@
       case 'heading': return '#'.repeat(d.level) + ' ' + toLF(d.text).replace(/\n/g, ' ').trim().replace(/(^|\s)(#+)$/, '$1\\$2');
       case 'code': case 'register': {
         const runs = (d.code.match(/^[ \t]*`{3,}/gm) || []).map((x) => x.trim().length), f = '`'.repeat(Math.max(3, ...runs.map((x) => x + 1)));
-        return f + [d.lang || (d.file ? 'text' : ''), d.file].filter(Boolean).join(' ').replace(/`/g, '') + '\n' + toLF(d.code) + '\n' + f;
+        const file = toLF(d.file || '').replace(/["`\n]/g, ''), a = [file ? 'file="' + file + '"' : '', d.extra].filter(Boolean).join(' ');
+        return f + [d.lang || (a ? 'text' : ''), a ? '{' + a + '}' : ''].filter(Boolean).join(' ').replace(/`/g, '') + '\n' + toLF(d.code) + '\n' + f;
       }
       case 'alert': return '> [!' + d.kind + ']\n' + toLF(d.text).split('\n').map((l) => l ? '> ' + l : '>').join('\n');
       case 'image': return '![' + d.alt.replace(/[\[\]\\]/g, '\\$&').replace(/\n/g, ' ') + '](' + link(d.src, d.raw) + (d.title ? ' "' + d.title.replace(/["\\]/g, '\\$&').replace(/\n/g, ' ') + '"' : '') + ')';
@@ -368,6 +375,49 @@
     return { text: text.slice(0, s) + next + text.slice(s), s: s + next.length, e: s + next.length };
   }
 
+  /* ---- Post details: the lines between the two --- at the top. Changing one touches only its own lines. ---- */
+  const KEY = /^([A-Za-z_][\w-]*):(?:[ \t]+(.*))?$/, LISTS = ['topics', 'tags', 'series'];
+  function postLines(src) {
+    const m = FM.exec(src); if (!m) return null; const out = []; let at = 0;
+    for (const l of m[0].match(/[^\r\n]*(?:\r\n?|\n|$)/g)) { if (!l) break; const text = l.replace(/[\r\n]+$/, ''), k = at && KEY.exec(text), last = out[out.length - 1]; if (k) out.push({ key: k[1], value: (k[2] || '').trim(), more: [], start: at, end: at + l.length }); else if (last && !last.shut && at + l.length < m[0].length && (/^\s+\S|^- /.test(text))) { last.more.push(text.trim()); last.end = at + l.length; } else if (last && text.trim()) last.shut = true; at += l.length; }
+    return { out, close: m[0].search(/(?:---|\.\.\.)[ \t]*$/), end: m[0].length };
+  }
+  const scalar = (v) => {
+    if (v[0] === '"') { const m = /^"(?:[^"\\]|\\.)*"/.exec(v); try { return JSON.parse(m[0]); } catch (e) { return undefined; } }
+    if (v[0] === "'") { const m = /^'((?:[^']|'')*)'/.exec(v); return m ? m[1].replace(/''/g, "'") : undefined; }
+    return /^[[{|>&*!%@`]/.test(v) ? undefined : v.replace(/(^|\s)#.*$/, '').trim();
+  };
+  /* null when there are no details. "odd" names the lines written in a way the form cannot edit. */
+  function readPost(src) {
+    const p = postLines(src); if (!p) return null; const d = { title: '', summary: '', date: '', topics: [], tags: [], series: [], part: '', board: '', toolchain: '', code: '', draft: false, odd: [] };
+    for (const l of p.out) {
+      if (!(l.key in d) || l.key === 'odd') continue; let v;
+      if (LISTS.includes(l.key)) {
+        if (!l.value && l.more.length) v = l.more.map((x) => scalar(x.replace(/^-\s*/, '')));
+        else if (/^\[.*\]$/.test(l.value)) v = (l.value.slice(1, -1).match(/"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,]+/g) || []).map((x) => x.trim()).filter(Boolean).map(scalar);
+        else { const x = scalar(l.value); v = x === undefined ? undefined : x ? [x] : []; }
+        if (!v || v.some((x) => x === undefined)) { d.odd.push(l.key); continue; }
+      } else { v = l.more.length ? undefined : scalar(l.value); if (v === undefined) { d.odd.push(l.key); continue; } if (l.key === 'draft') v = v === 'true'; if (l.key === 'date') v = v.slice(0, 10); }
+      d[l.key] = v;
+    }
+    return d;
+  }
+  function setPost(src, key, value) {
+    const p = postLines(src); if (!p) return src; const nl = eol(src), old = p.out.find((x) => x.key === key);
+    const q = (s) => JSON.stringify(toLF(String(s)).replace(/\n/g, ' ')), empty = Array.isArray(value) ? !value.length : value === '' || value === false;
+    const text = empty && key !== 'title' ? '' : key + ': ' + (Array.isArray(value) ? '[' + value.map(q).join(', ') + ']' : key === 'draft' || (key === 'part' && /^\d+$/.test(value)) || (key === 'date' && /^\d{4}-\d\d-\d\d$/.test(value)) ? value : q(value)) + nl;
+    return old ? src.slice(0, old.start) + text + src.slice(old.end) : src.slice(0, p.close) + text + src.slice(p.close);
+  }
+  const postEnd = (src) => { const m = FM.exec(src); return m ? m[0].length : 0; };
+  /* Adds details to a file without them. The main heading becomes the title, because the site prints the title itself. */
+  function addPost(src, date) {
+    if (FM.test(src)) return src; const b = parse(src).blocks, h = b[0] && b[0].type === 'heading' && b[0].data.level === 1 ? b[0] : null, bom = src[0] === '\ufeff' ? '\ufeff' : '', nl = eol(src);
+    const rest = (h ? removeRaw(src, b, 0) : src).replace(/^\ufeff?[\r\n]*/, '');
+    return bom + ['---', 'title: ' + JSON.stringify(h ? h.data.text : ''), 'date: ' + date, '---', '', ''].join(nl) + rest;
+  }
+  const isPost = (path) => /^content\/posts\/.+/.test(path);
+  const postPath = (title) => 'content/posts/' + (slug(title.replace(/[*_`~]/g, '')).replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 60).replace(/-$/, '') || 'untitled') + '/index.md';
+
   /* ---- Changes ---- */
   function diffLines(a, b) {
     const A = toLF(a).split('\n'), B = toLF(b).split('\n'), out = [];
@@ -462,5 +512,5 @@
     return { fits, url: fits ? full : page, upload: base + '/upload/' + br, edit: base + '/edit/' + br + '/' + c.path.split('/').map(encodeURIComponent).join('/') };
   }
 
-  return { parse, sound, serialize, replaceBlock, insertBlock, removeBlock, moveBlock, applyLF, renderBlock, renderAll, format, continueList, diffLines, checkFile, safeName, links, zip, crc32, checkPerson, commitMessage, checkPath, handoff, parseRegister, eol, toLF, esc, slug, ALERTS, IMG, ext };
+  return { parse, sound, serialize, replaceBlock, insertBlock, removeBlock, moveBlock, applyLF, renderBlock, renderAll, format, continueList, diffLines, checkFile, safeName, links, zip, crc32, checkPerson, commitMessage, checkPath, handoff, parseRegister, readPost, setPost, addPost, postEnd, isPost, postPath, eol, toLF, esc, slug, ALERTS, IMG, ext };
 });

@@ -1,0 +1,8 @@
+{{- $u := urls.Parse .Destination -}}{{- $src := .Destination -}}{{- $w := 0 -}}{{- $h := 0 -}}
+{{- if not $u.IsAbs -}}
+{{- with .PageInner.Resources.Get (strings.TrimPrefix "./" $u.Path) -}}
+{{- $src = .RelPermalink -}}{{- if in (slice "png" "jpg" "jpeg" "gif" "webp") .MediaType.SubType -}}{{- $w = .Width -}}{{- $h = .Height -}}{{- end -}}
+{{- else -}}{{- errorf "%s: image %q is not in the post's folder" $.PageInner.File.Path .Destination -}}{{- end -}}
+{{- end -}}
+{{- if .IsBlock -}}<figure class="pic"><img src="{{ $src | safeURL }}" alt="{{ .PlainText }}"{{ if $w }} width="{{ $w }}" height="{{ $h }}"{{ end }} loading="lazy">{{ with .Title }}<figcaption class="cap">{{ . }}</figcaption>{{ end }}</figure>
+{{- else -}}<img src="{{ $src | safeURL }}" alt="{{ .PlainText }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $w }} width="{{ $w }}" height="{{ $h }}"{{ end }} loading="lazy">{{- end -}}

@@ -1,0 +1,12 @@
+{{ define "main" }}
+<section class="hd"><h1>{{ .Title }}</h1>{{ with .RawSummary }}<p class="lede">{{ . }}</p>{{ end }}</section>
+<ul class="proj" style="margin-top:44px;border-bottom:1px solid var(--border)">
+{{- range .Pages.ByWeight }}
+<li><h2>{{ .Title }}</h2><dl>
+{{- with .Params.problem }}<div><dt>Problem</dt><dd>{{ . }}</dd></div>{{ end }}
+{{- with .Params.result }}<div><dt>Result</dt><dd>{{ . }}</dd></div>{{ end }}
+{{- with .Params.status }}<div><dt>Status</dt><dd>{{ . }}</dd></div>{{ end }}
+</dl>{{ with .Params.repo }}<p class="link"><a class="u" href="{{ . }}">{{ path.Base . }}</a> on GitHub</p>{{ end }}</li>
+{{- end }}
+</ul>
+{{ end }}

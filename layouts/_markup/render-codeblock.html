@@ -1,0 +1,2 @@
+{{- $f := .Attributes.file | default .Type | default "Code" -}}
+<div class="code wide"><div class="file"><span>{{ $f }}</span><button type="button" class="copy" data-copy>Copy</button></div><pre tabindex="0" role="region" aria-label="{{ $f }}"><code>{{ if and .Type (transform.CanHighlight .Type) }}{{ (transform.HighlightCodeBlock .).Inner }}{{ else }}{{ .Inner }}{{ end }}</code></pre></div>

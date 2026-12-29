@@ -1,0 +1,34 @@
+{{- /* Draws the same diagram as parseRegister and registerHtml in editor/core.js. tests/site.test.js compares the two. */ -}}
+{{- $name := "" -}}{{- $cap := "" -}}{{- $width := 32 -}}{{- $mark := slice -}}{{- $fields := slice -}}{{- $used := newScratch -}}{{- $where := .Position -}}
+{{- range $i, $raw := split .Inner "\n" -}}{{- $s := trim $raw " \t\r" -}}
+{{- if $s -}}
+{{- $kv := findRESubmatch `(?i)^(name|width|mark|caption)\s*:\s*(.*)$` $s -}}
+{{- if $kv -}}
+{{- $k := lower (index $kv 0 1) -}}{{- $v := index $kv 0 2 -}}
+{{- if eq $k "name" -}}{{- $name = $v -}}{{- else if eq $k "caption" -}}{{- $cap = $v -}}
+{{- else if eq $k "width" -}}{{- if in (slice "8" "16" "32") $v -}}{{- $width = int $v -}}{{- else -}}{{- errorf "%s: register line %d: width must be 8, 16 or 32" $where (add $i 1) -}}{{- end -}}
+{{- else -}}{{- range findRE `\d+` $v -}}{{- $mark = $mark | append (int (strings.TrimLeft "0" . | default "0")) -}}{{- end -}}{{- end -}}
+{{- else -}}
+{{- $m := findRESubmatch `^(\d+)(?::(\d+))?\s+([A-Za-z_]\w*)(?:\[(\d+):(\d+)\])?(?:\s+(rw|ro|wo|r|w|rc|rs|rc_w0|rc_w1)(?:\s+|$))?\s*(.*)$` $s -}}
+{{- if not $m -}}{{- errorf "%s: register line %d: expected \"31:16 NAME w What it does\"" $where (add $i 1) -}}
+{{- else -}}{{- $m = index $m 0 -}}{{- $hi := int (index $m 1) -}}{{- $lo := $hi -}}{{- with index $m 2 -}}{{- $lo = int . -}}{{- end -}}
+{{- if or (gt $lo $hi) (ge $hi $width) -}}{{- errorf "%s: register line %d: bits do not fit a %d-bit register" $where (add $i 1) $width -}}{{- end -}}
+{{- range seq $lo $hi -}}{{- if $used.Get (string .) -}}{{- errorf "%s: register line %d: bit %d is used twice" $where (add $i 1) . -}}{{- end -}}{{- $used.Set (string .) true -}}{{- end -}}
+{{- $fields = $fields | append (dict "hi" $hi "lo" $lo "name" (index $m 3) "ilo" (index $m 5) "access" (index $m 6) "text" (index $m 7)) -}}
+{{- end -}}{{- end -}}{{- end -}}{{- end -}}
+{{- range $mark -}}{{- if ge . $width -}}{{- errorf "%s: register mark: bit %d is outside the register" $where . -}}{{- end -}}{{- end -}}
+{{- $aria := slice -}}{{- range $fields -}}{{- $aria = $aria | append (printf "%d to %d %s %s" .hi .lo .name .text) -}}{{- end -}}
+{{- $whole := slice -}}
+<figure class="reg wide"><div class="scroll" tabindex="0" role="group" aria-label="{{ $name | default "Register" }}, {{ $width }} bits. {{ delimit $aria ". " }}"><div class="regs">
+{{- $tops := cond (eq $width 32) (slice 31 15) (slice (sub $width 1)) -}}
+{{- range $top := $tops -}}{{- $low := math.Max 0 (sub $top 15) | int -}}{{- $one := false -}}
+{{- range $fields -}}{{- if and (eq .hi $top) (eq .lo $low) -}}{{- $one = . -}}{{- $whole = $whole | append .hi -}}{{- end -}}{{- end -}}
+<div class="half"><b>{{ if $one }}{{ $one.name }}{{ else }}Bits {{ $top }} to {{ $low }}{{ end }}</b><span>{{ if $one }}{{ $one.text }}{{ end }}</span></div><div class="bits{{ if lt (sub $top $low) 8 }} b8{{ end }}">
+{{- range $b := seq $top -1 $low -}}{{- $label := "–" -}}
+{{- range $fields -}}{{- if and (le $b .hi) (ge $b .lo) -}}{{- $label = .name -}}{{- if ne .ilo "" -}}{{- $label = printf "%s%d" .name (add (int .ilo) (sub $b .lo)) -}}{{- end -}}{{- end -}}{{- end -}}
+<span class="bit{{ if in $mark $b }} on{{ end }}"><i>{{ $b }}</i>{{ $label }}</span>
+{{- end -}}</div>
+{{- end -}}
+{{- $rest := slice -}}{{- range $fields -}}{{- if not (and (in $whole .hi) (in $tops .hi)) -}}{{- $rest = $rest | append . -}}{{- end -}}{{- end -}}
+{{- with $rest -}}<dl class="fields">{{ range . }}<div><dt>{{ if eq .hi .lo }}{{ .hi }}{{ else }}{{ .hi }}:{{ .lo }}{{ end }} {{ .name }}{{ with .access }} <span>{{ . }}</span>{{ end }}</dt><dd>{{ .text }}</dd></div>{{ end }}</dl>{{- end -}}
+</div></div>{{ $c := cond (and (ne $name "") (ne $cap "")) (printf "%s. %s" $name $cap) (print $name $cap) }}{{ with $c }}<figcaption class="cap">{{ . }}</figcaption>{{ end }}</figure>

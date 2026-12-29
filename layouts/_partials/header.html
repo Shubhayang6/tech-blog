@@ -1,0 +1,26 @@
+<header class="bar">
+<a class="logo" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
+<nav class="menu" aria-label="Main">
+{{- $here := . }}{{ range site.Menus.main }}
+{{- $on := or ($here.IsMenuCurrent .Menu .) ($here.HasMenuCurrent .Menu .) (and $here.IsHome (eq .Name "Posts")) (and (eq $here.Kind "term") (in (slice "topics" "tags") $here.Data.Plural) (eq .Name "Posts")) (and (eq $here.Kind "page") (eq $here.Type "posts") (eq .Name "Posts")) }}
+<a href="{{ .URL }}"{{ if $on }} aria-current="{{ cond (eq $here.RelPermalink .URL) "page" "true" }}"{{ end }}>{{ .Name }}</a>
+{{- end }}
+</nav>
+<div class="tools">
+<button type="button" class="tb find" data-do="search" aria-label="Search and commands">{{ partial "icon.html" (dict "name" "search") }}<span>Search</span><kbd data-mod="K"></kbd></button>
+<button type="button" class="tb" data-do="theme" aria-label="Switch between light and dark">{{ partial "icon.html" (dict "name" "moon") }}</button>
+<button type="button" class="tb" data-do="aa" id="aa" aria-expanded="false" aria-controls="pop" aria-label="Reading settings"><span style="font-size:16px;font-weight:500">Aa</span></button>
+<div class="pop" id="pop" hidden>
+<fieldset role="radiogroup" aria-label="Text size"><legend>Text size</legend><div class="seg" data-seg="size">
+{{- range $i, $n := slice "Small" "Default" "Large" "Largest" }}<button type="button" role="radio" data-v="{{ $i }}" aria-label="{{ $n }}" style="font-size:{{ index (slice 13 16 19 22) $i }}px">A</button>{{ end -}}
+</div></fieldset>
+<fieldset role="radiogroup" aria-label="Appearance"><legend>Appearance</legend><div class="seg" data-seg="theme">
+{{- range slice "System" "Light" "Dark" }}<button type="button" role="radio" data-v="{{ lower . }}">{{ . }}</button>{{ end -}}
+</div></fieldset>
+<button type="button" class="row" data-do="focus">Focus mode <kbd>F</kbd></button>
+<button type="button" class="row keyonly" data-do="keys">Keyboard shortcuts <kbd>?</kbd></button>
+</div>
+</div>
+<div class="prog" aria-hidden="true"><i></i></div>
+</header>
+<button type="button" class="exit" data-do="focus">Exit focus <kbd>Esc</kbd></button>

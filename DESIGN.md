@@ -240,7 +240,7 @@ In the article header: "Part 1 of 3 · Control an LED from a browser".
 | Projects | Rows with name, problem solved, key result, repo link |
 | About | Short bio, skills, resume and LinkedIn links |
 
-Home and Post have been designed and tested. Section, Series, Projects and About follow the same parts but have not been drawn in this design yet.
+All six pages, plus the 404 page, are built in `layouts/` with the styles in `assets/css/site.css`. `tests/site.test.js` checks them at 1360, 390 and 320px.
 
 ---
 

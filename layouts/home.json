@@ -1,0 +1,5 @@
+{{- $o := slice -}}
+{{- range where site.RegularPages "Type" "posts" -}}
+{{- $o = $o | append (dict "t" .Title "s" (.RawSummary | default "") "k" (delimit (.Params.topics | default slice) " ") "g" (delimit (.Params.tags | default slice) " ") "u" .RelPermalink "b" (.Plain | truncate 4000 "")) -}}
+{{- end -}}
+{{- $o | jsonify -}}

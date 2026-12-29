@@ -1,0 +1,4 @@
+{{ define "main" }}
+<header class="hd"><h1>{{ .Title }}</h1>{{ with .RawSummary }}<p class="lede">{{ . }}</p>{{ end }}</header>
+<article class="body" style="margin-top:28px">{{ .Content }}</article>
+{{ end }}

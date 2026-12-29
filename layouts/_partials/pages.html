@@ -1,0 +1,3 @@
+{{- if gt .TotalPages 1 -}}
+<nav class="pages" aria-label="Pages"><span>{{ if .HasPrev }}<a class="more" href="{{ .Prev.URL }}">Newer posts</a>{{ end }}</span><span>{{ if .HasNext }}<a class="more" href="{{ .Next.URL }}">Older posts</a>{{ end }}</span></nav>
+{{- end -}}

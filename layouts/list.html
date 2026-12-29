@@ -1,0 +1,20 @@
+{{ define "main" }}
+<section class="hd">{{ if eq .Kind "term" }}<nav class="crumb" aria-label="Breadcrumb"><a class="u" href="{{ site.Home.RelPermalink }}">Home</a> / {{ if eq .Data.Plural "series" }}<a class="u" href="{{ "series/" | relURL }}">Series</a>{{ else }}<a class="u" href="{{ "posts/" | relURL }}">Posts</a>{{ end }}</nav>{{ end }}
+<h1>{{ .Title }}</h1>{{ with .RawSummary }}<p class="lede">{{ . }}</p>{{ end }}</section>
+{{ with .Content }}<div class="body" style="margin-top:28px">{{ . }}</div>{{ end }}
+{{ if and (eq .Kind "term") (eq .Data.Plural "series") }}
+<ol class="list nums">
+{{- range sort .Pages "Params.part" }}
+<li><a href="{{ .RelPermalink }}"><h2>{{ .Title }}</h2>{{ with .RawSummary }}<p>{{ . }}</p>{{ end }}<span class="date">{{ .ReadingTime }} min</span></a></li>
+{{- end }}
+</ol>
+{{ else if eq .Kind "taxonomy" }}
+{{ if .Pages }}<ol class="list">
+{{- range .Pages }}
+<li><a href="{{ .RelPermalink }}"><h2>{{ .Title }}</h2>{{ with .RawSummary }}<p>{{ . }}</p>{{ end }}<span class="topic">{{ len .Pages }} {{ cond (eq (len .Pages) 1) "post" "posts" }}</span></a></li>
+{{- end }}
+</ol>{{ else }}<p class="empty" style="margin-top:44px">Nothing here yet.</p>{{ end }}
+{{ else }}
+{{ $p := .Paginate .Pages }}{{ partial "list.html" $p.Pages }}{{ partial "pages.html" $p }}
+{{ end }}
+{{ end }}

@@ -1,24 +1,25 @@
 # Register Level
 
-Source for an embedded systems blog. So far it holds the post editor; the site itself is not built yet.
+An embedded systems blog: <https://shubhayanghosh.com>. Built with [Hugo](https://gohugo.io), with no server and no tracking.
 
-## Editor
+- **[WRITING.md](WRITING.md)**: how to write and publish a post
+- **[DESIGN.md](DESIGN.md)**: colours, type, spacing and components
 
-A Markdown editor that runs entirely in the browser. It has three views of one file (Write, Blocks and Preview), file attachments and commit messages with co-authors. It does not commit for you: it opens GitHub with the post ready, or gives you a .zip.
+## Run it
+
+Install [Hugo](https://gohugo.io/installation/) 0.172.1 or later, then:
 
 ```
-npm start        # then open http://localhost:8000
+npm start        # http://localhost:1313, drafts included
 ```
 
-Drafts are kept in your browser only. Download a .zip of anything important.
-
-| File | What it does |
+| Folder | What it holds |
 | --- | --- |
-| `editor/core.js` | Reads and edits Markdown, compares versions, writes .zip files. No page code |
-| `editor/editor.js` | The page: views, blocks, files, drafts, GitHub hand-off |
-| `editor/options.css` | The designs. Baseline is the final one; see `DESIGN.md` |
-| `editor/editor.css` | The editor's own layout |
-| `editor/sample.js` | The post that opens first. Its C code has not been run on a board |
+| `content/` | Posts, projects and the About page |
+| `layouts/` | Page templates. `_markup/` draws register diagrams, callouts and code |
+| `assets/` | The site's CSS and JavaScript |
+| `editor/` | The post editor, served at `/editor/`. It runs in the browser and holds no passwords or keys |
+| `tests/` | Text, editor and site tests |
 
 ## Tests
 
@@ -28,8 +29,12 @@ npx playwright install chromium
 npm test
 ```
 
-The zip test also needs Python 3.
+They also need Python 3 and Hugo. Set `HUGO` to its path if it is not on yours.
+
+## Publishing
+
+Every push to `main` builds the site and sends it to GitHub Pages (`.github/workflows/site.yml`).
 
 ## Credits
 
-Design values are based on [PaperMod](https://github.com/adityatelange/hugo-PaperMod) (MIT). Library licences are in `editor/licenses`.
+Design values are based on [PaperMod](https://github.com/adityatelange/hugo-PaperMod) (MIT, see `licenses/`). Editor library licences are in `editor/licenses`.

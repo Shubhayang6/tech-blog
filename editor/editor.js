@@ -13,7 +13,7 @@ const I = {
 const NAMES = { heading: 'Heading', paragraph: 'Paragraph', bullets: 'Bulleted list', numbers: 'Numbered list', tasks: 'Task list', code: 'Code', register: 'Register diagram', table: 'Table', image: 'Image', file: 'File link', alert: 'Callout', quote: 'Quote', divider: 'Divider', details: 'Collapsible section', raw: 'Markdown', frontmatter: 'Post details' };
 const LEDSVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 230" font-family="system-ui,sans-serif" font-size="15"><rect width="720" height="230" fill="#fff"/><g fill="none" stroke="#1e1e1e" stroke-width="1.5"><rect x="130" y="34" width="120" height="48" rx="4"/><rect x="290" y="34" width="120" height="48" rx="4"/><rect x="450" y="34" width="120" height="48" rx="4"/><path d="M250 58h40M410 58h40M430 126V66M424 74l6-8 6 8"/></g><rect x="130" y="158" width="120" height="48" rx="4" fill="#1e1e1e"/><g fill="#1e1e1e"><text x="24" y="63" font-weight="700">ODR</text><text x="24" y="187" font-weight="700">BSRR</text><g text-anchor="middle"><text x="190" y="63">read</text><text x="350" y="63">change</text><text x="510" y="63">write</text><text x="430" y="146" fill="#5c5c5c">an interrupt here is overwritten</text></g></g><text x="190" y="187" text-anchor="middle" fill="#fff">write</text></svg>';
 
-const S = { src: '', path: '', repo: 'Shubhayang6/tech-blog', branch: 'main', message: '', description: '', people: [], files: [], view: 'blocks', design: 'baseline', theme: null, base: '', sent: false, allow: false };
+const S = { src: '', path: '', repo: 'Shubhayang6/tech-blog', branch: 'main', message: '', description: '', people: [], files: [], view: 'blocks', design: 'baseline', theme: null, base: '', sent: false, allow: false, auto: false };
 let doc = null, ok = true, undo = [], redo = [], lastEdit = 0, ses = null, sel = 0, urls = new Map(), Down = null;
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = C.esc, dirOf = (f) => (C.checkFile(f.name, 0).kind === 'image' ? 'images/' : 'files/') + f.name;
@@ -74,7 +74,7 @@ async function pickSide(mine) {
   if (!mine && theirs) load(theirs); Store.rev = mine ? rev : theirs && theirs.rev; Store.paused = false; banner(); status('Saved in this browser'); if (mine && bus) bus.postMessage(rev); all();
 }
 function load(r) {
-  for (const k of Object.keys(S)) if (k !== 'view' && r[k] !== undefined) S[k] = r[k];
+  for (const k of Object.keys(S)) if (k !== 'view' && r[k] !== undefined) S[k] = r[k]; S.auto = !!r.auto;
   undo = []; redo = []; ses = null; sel = 0;
 }
 
@@ -82,10 +82,12 @@ function load(r) {
 function read() { doc = C.parse(S.src); ok = C.sound(S.src, doc.blocks); }
 let held = false;
 function mark(group) { if (held) { held = false; redo = []; return; } const now = Date.now(); if (!group || now - lastEdit > 700 || !undo.length) { undo.push({ src: S.src, files: S.files }); if (undo.length > 300) undo.shift(); } lastEdit = group ? now : 0; redo = []; }
-function set(next, group) { if (next === S.src) return; mark(group); S.src = next; Store.soon(); }
+function set(next, group) { if (next === S.src) return; mark(group); S.src = next; follow(); Store.soon(); }
+/* Until you type a path yourself, the folder is named after the title. */
+function follow() { if (!S.auto || S.sent) return; const d = C.readPost(S.src); if (d) S.path = C.postPath(d.title); if (document.activeElement !== $('path')) $('path').value = S.path; }
 function step(from, to) {
   if (ses) finish(false); if (!from.length) return;
-  const typing = document.activeElement && document.activeElement.id === 'md', old = C.toLF(S.src), x = from.pop(); to.push({ src: S.src, files: S.files }); S.src = x.src; S.files = x.files; lastEdit = 0; Store.soon(); all();
+  const typing = document.activeElement && document.activeElement.id === 'md', old = C.toLF(S.src), x = from.pop(); to.push({ src: S.src, files: S.files }); S.src = x.src; S.files = x.files; follow(); lastEdit = 0; Store.soon(); all();
   if (typing && $('md')) { const t = $('md'), v = t.value; let s = 0; while (s < Math.min(old.length, v.length) && old[old.length - 1 - s] === v[v.length - 1 - s]) s++; t.focus({ preventScroll: true }); t.setSelectionRange(v.length - s, v.length - s); }
   say(from === undo ? 'Undone' : 'Redone');
 }
@@ -130,11 +132,13 @@ view.addEventListener('click', (e) => {
 
 /* ---- Page frame ---- */
 function all() {
-  read(); app.dataset.o = S.design; app.dataset.view = S.view; $('design').value = S.design; theme();
+  read(); fonts(); app.dataset.o = S.design; app.dataset.view = S.view; $('design').value = S.design; theme();
   if (document.activeElement !== $('path')) $('path').value = S.path; pathCheck();
   document.querySelectorAll('[data-v]').forEach((b) => { const on = b.dataset.v === S.view; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
   $('canvas').setAttribute('aria-labelledby', 't-' + S.view); tools(); draw(); side();
 }
+/* Only the other designs use web fonts, so Baseline contacts no one. */
+function fonts() { if (S.design === 'baseline' || $('fonts')) return; const l = el('<link id="fonts" rel="stylesheet">'); l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap'; document.head.append(l); }
 function theme() { const host = document.documentElement.dataset.theme, dark = matchMedia('(prefers-color-scheme: dark)').matches; app.dataset.theme = S.theme || host || (dark ? 'dark' : 'light'); }
 function pathCheck() { const p = C.checkPath(S.path), e = $('patherr'); e.hidden = !p; e.textContent = p ? 'File path: ' + p : ''; $('path').setAttribute('aria-invalid', !!p); }
 function go(v) { if (ses) finish(false); S.view = v; menuOff(); all(); }
@@ -223,8 +227,9 @@ function write() {
 /* ---- Preview: the design's own Post page ---- */
 function preview() {
   const b = doc.blocks.filter((x) => x.type !== 'frontmatter'), root = el(`<div class="rl pv" data-o="${S.design}" data-theme="${app.dataset.theme}" data-page="post"><main><header class="hd"></header><article class="body"></article></main></div>`);
-  let from = 0; const hd = root.querySelector('.hd'), body = root.querySelector('.body');
-  if (b[0] && b[0].type === 'heading' && b[0].data.level === 1) {
+  let from = 0; const hd = root.querySelector('.hd'), body = root.querySelector('.body'), d = C.readPost(S.src);
+  if (d) { hd.append(...head(d)); if (d.board || d.toolchain) { const u = el('<dl class="setup"></dl>'); [['Board', d.board], ['Toolchain', d.toolchain]].forEach(([k, v]) => { if (v) { const x = el('<div><dt></dt><dd></dd></div>'); x.firstChild.textContent = k; x.lastChild.textContent = v; u.append(x); } }); body.append(u); } }
+  else if (b[0] && b[0].type === 'heading' && b[0].data.level === 1) {
     hd.append(clean(C.renderBlock(doc, b[0]))); from = b[0].tokens.length;
     if (b[1] && b[1].type === 'paragraph') { const p = clean(C.renderBlock(doc, b[1])); p.firstElementChild.className = 'lede'; hd.append(p); from += b[1].tokens.length; }
   }
@@ -234,11 +239,21 @@ function preview() {
   view.append(root);
 }
 
+/* The title, summary and date as the site prints them. */
+const longDate = (s) => { const t = new Date(s + 'T00:00'); return /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(t) ? t.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
+function head(d) {
+  const h = el('<h1></h1>'), out = [h]; h.textContent = d.title || 'Untitled post';
+  if (d.summary) { const p = el('<p class="lede"></p>'); p.textContent = d.summary; out.push(p); }
+  const m = el('<div class="meta"></div>'); m.textContent = [longDate(d.date) || 'No date', d.series[0] && (d.part ? 'Part ' + d.part + ' \u00b7 ' : '') + d.series[0], d.topics.join(', '), d.draft && 'Draft'].filter(Boolean).join(' \u00b7 '); out.push(m); return out;
+}
+
 /* ---- Blocks ---- */
 function blocks() {
   if (!ok) { view.append(el('<div class="ban"><p>Blocks cannot read this file safely, so it is turned off to protect your text. Write and Preview still work.</p></div>')); return; }
   const list = el(`<div class="rl bl" data-o="${S.design}" data-theme="${app.dataset.theme}" data-page="post" data-focus="true"></div>`);
-  list.append(el('<p class="touch">Tap a block to edit, move or delete it.</p>')); doc.blocks.forEach((b, i) => list.append(one(b, i)));
+  list.append(el('<p class="touch">Tap a block to edit, move or delete it.</p>')); 
+  if (C.isPost(S.path) && !C.readPost(S.src)) { const x = el('<div class="ban"><p>This post has no title and date for the site yet.</p><div class="row2"><button type="button" class="btn">Add post details</button></div></div>'); x.querySelector('button').onclick = () => { set(C.addPost(S.src, today())); all(); edit(0, true); }; list.append(x); }
+  doc.blocks.forEach((b, i) => list.append(one(b, i)));
   const add = el(`<button type="button" class="addend">${svg(I.plus)} Add a block</button>`); add.onclick = () => addMenu(add, doc.blocks.length); list.append(add); view.append(list);
 }
 function one(b, i) {
@@ -248,7 +263,9 @@ function one(b, i) {
   const lab = { up: 'Move up', down: 'Move down', dup: 'Duplicate', del: 'Delete', add: 'Add a block below' }; e.querySelectorAll('[data-a]').forEach((x) => { x.setAttribute('aria-label', lab[x.dataset.a] + ': ' + name); x.title = lab[x.dataset.a]; });
   const g = e.querySelector('.grip'); g.setAttribute('aria-label', 'Drag to move ' + name); g.title = 'Drag to move'; if (fixed) g.hidden = true;
   const html = C.renderBlock(doc, b), con = e.querySelector('.con');
-  if (html === null || (b.type === 'raw' && !clean(html).textContent.trim())) { const r = el('<div class="rawb"><span></span><pre class="plain"></pre></div>'); r.firstChild.textContent = name + ', kept as is'; r.lastChild.textContent = S.src.slice(b.start, b.end); con.append(r); }
+  const post = fixed && C.readPost(S.src);
+  if (post) { const x = el('<div class="hd pd"></div>'); x.append(...head(post)); con.append(x); }
+  else if (html === null || (b.type === 'raw' && !clean(html).textContent.trim())) { const r = el('<div class="rawb"><span></span><pre class="plain"></pre></div>'); r.firstChild.textContent = name + ', kept as is'; r.lastChild.textContent = S.src.slice(b.start, b.end); con.append(r); }
   else con.append(clean(html));
   con.querySelectorAll('a,button,summary,[tabindex]').forEach((x) => { if (!x.matches('[data-copy]')) x.tabIndex = -1; });
   return e;
@@ -345,6 +362,15 @@ function form(f, b) {
   const area = (label, val, on, md) => { const t = el(`<textarea data-first rows="2"></textarea>`); t.setAttribute('aria-label', label); if (md) t.dataset.md = md; else t.spellcheck = false; t.value = val; t.oninput = () => on(t.value); textKeys(t); f.append(t); grow(t); return t; };
   const row = (...x) => { const r = el('<div class="row2"></div>'); r.append(...x); f.append(r); return r; };
   const save = () => put(C.serialize(T, d));
+  if (T === 'frontmatter' && C.readPost(S.src)) {
+    const p = C.readPost(S.src), on = (k, list) => (v) => { set(C.setPost(S.src, k, list ? v.split(',').map((x) => x.trim()).filter(Boolean) : v), true); ses.end = C.postEnd(S.src); tools(); };
+    const fld = (k, label, cls, list) => { const x = inp(label, list ? p[k].join(', ') : p[k], on(k, list), cls), i = x.lastChild; i.id = 'pd-' + k; if (p.odd.includes(k)) { i.disabled = true; i.placeholder = 'Edit this one in Write'; } return x; };
+    const t = fld('title', 'Title', 'wide'), date = fld('date', 'Date'); t.lastChild.dataset.first = ''; date.lastChild.type = 'date'; date.lastChild.value = p.date;
+    row(t); row(fld('summary', 'Summary: one or two sentences, shown in the post list', 'wide')); row(date, fld('topics', 'Topic', '', true), fld('tags', 'Tags, with commas between', 'wide', true));
+    const dr = el('<label class="ck"><input type="checkbox" id="pd-draft"> Draft: keep it off the site</label>'); dr.firstChild.checked = p.draft; dr.firstChild.onchange = () => on('draft')(dr.firstChild.checked); f.append(dr);
+    const m = el('<details class="msgp"><summary>Series, test setup and code link</summary></details>'); m.open = !!(p.series.length || p.part || p.board || p.toolchain || p.code); f.append(m); const keep = f.append.bind(f); f.append = (...x) => m.append(...x);
+    row(fld('series', 'Series name', 'wide', true), fld('part', 'Part number')); row(fld('board', 'Board', 'wide'), fld('toolchain', 'Toolchain and flags', 'wide')); row(fld('code', 'Link to the code on GitHub', 'wide')); f.append = keep; return;
+  }
   if (T === 'heading') { row(pick('Level', [1, 2, 3, 4, 5, 6].map((n) => [n, 'Heading ' + n]), d.level, (v) => { d.level = +v; save(); }), inp('Text', d.text, (v) => { d.text = v; if (v.trim()) save(); }, 'wide')); const x = f.querySelector('input'); x.dataset.first = ''; x.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const i = ses.i; finish(); insertAt(i + 1, 'Write here'); } }; return; }
   if (T === 'alert') { row(pick('Type', Object.entries(C.ALERTS), d.kind, (v) => { d.kind = v; save(); })); area('Callout text', d.text, (v) => { d.text = v; save(); }, 'full'); return; }
   if (T === 'code') { row(inp('Language', d.lang, (v) => { d.lang = v.replace(/[\s`]/g, ''); save(); }), inp('File name', d.file, (v) => { d.file = v; save(); }, 'wide')); area('Code', d.code, (v) => { d.code = v; save(); }).classList.add('mono'); return; }
@@ -377,7 +403,7 @@ function tableForm(f, d, save) {
 }
 
 /* ---- Adding blocks ---- */
-const NEW = [['Paragraph', 'Write here', 'text'], ['Heading', '## New heading', 'title section'], ['Bulleted list', '- First\n- Second', 'ul'], ['Numbered list', '1. First\n2. Second', 'ol'], ['Task list', '- [ ] To do', 'todo checkbox'], ['Code', '```c main.c\nint main(void)\n{\n    return 0;\n}\n```', 'snippet c'], ['Register diagram', '```register\nname: GPIOA_MODER\nmark: 11, 10\n31:12 MODER[31:12] rw Pins 15 to 6\n11:10 MODE5[1:0] rw 01 sets PA5 as output\n9:0 MODER[9:0] rw Pins 4 to 0\n```', 'bits field datasheet'], ['Table', '| Version | Flash | RAM |\n| --- | ---: | ---: |\n| First | [bytes] | [bytes] |', 'results'], ['Image', null, 'picture photo'], ['File', null, 'attachment download'], ['Note', '> [!NOTE]\n> Worth knowing.', 'callout alert'], ['Tip', '> [!TIP]\n> A shortcut.', 'callout alert'], ['Important', '> [!IMPORTANT]\n> Do not skip this.', 'callout alert'], ['Warning', '> [!WARNING]\n> What can go wrong.', 'callout alert'], ['Caution', '> [!CAUTION]\n> What can break.', 'callout alert'], ['Quote', '> Quoted text', 'blockquote'], ['Collapsible section', '<details>\n<summary>Show more</summary>\n\nHidden text.\n\n</details>', 'details toggle'], ['Divider', '---', 'rule line hr']];
+const NEW = [['Paragraph', 'Write here', 'text'], ['Heading', '## New heading', 'title section'], ['Bulleted list', '- First\n- Second', 'ul'], ['Numbered list', '1. First\n2. Second', 'ol'], ['Task list', '- [ ] To do', 'todo checkbox'], ['Code', '```c {file="main.c"}\nint main(void)\n{\n    return 0;\n}\n```', 'snippet c'], ['Register diagram', '```register\nname: GPIOA_MODER\nmark: 11, 10\n31:12 MODER[31:12] rw Pins 15 to 6\n11:10 MODE5[1:0] rw 01 sets PA5 as output\n9:0 MODER[9:0] rw Pins 4 to 0\n```', 'bits field datasheet'], ['Table', '| Version | Flash | RAM |\n| --- | ---: | ---: |\n| First | [bytes] | [bytes] |', 'results'], ['Image', null, 'picture photo'], ['File', null, 'attachment download'], ['Note', '> [!NOTE]\n> Worth knowing.', 'callout alert'], ['Tip', '> [!TIP]\n> A shortcut.', 'callout alert'], ['Important', '> [!IMPORTANT]\n> Do not skip this.', 'callout alert'], ['Warning', '> [!WARNING]\n> What can go wrong.', 'callout alert'], ['Caution', '> [!CAUTION]\n> What can break.', 'callout alert'], ['Quote', '> Quoted text', 'blockquote'], ['Collapsible section', '<details>\n<summary>Show more</summary>\n\nHidden text.\n\n</details>', 'details toggle'], ['Divider', '---', 'rule line hr']];
 let pendingAt = null, replaceImg = null;
 function insertAt(i, text, swap) {
   if (S.view === 'write') { const t = $('md') || lastField; return textInsert(t, text); }
@@ -441,7 +467,7 @@ async function saveZip() {
   for (const f of sending()) list.push({ name: p.dir + dirOf(f), data: new Uint8Array(await f.blob.arrayBuffer()) });
   return saveFile(slugName() + '.zip', new Blob([C.zip(list, new Date())], { type: 'application/zip' }));
 }
-const title = () => { const h = C.parse(S.src).blocks.find((b) => b.type === 'heading'); return h ? h.data.text.replace(/[*_`~]/g, '') : ''; };
+const title = () => { const d = C.readPost(S.src); if (d && d.title) return d.title; const h = C.parse(S.src).blocks.find((b) => b.type === 'heading'); return h ? h.data.text.replace(/[*_`~]/g, '') : ''; };
 const slugName = () => C.slug(title()).slice(0, 60) || 'post';
 async function copy(text, done) { try { await navigator.clipboard.writeText(text); toast(done); return true; } catch (e) { const t = el('<textarea class="sr"></textarea>'); t.value = text; (dlg.open ? dlg : app).append(t); t.select(); let y = false; try { y = document.execCommand('copy'); } catch (x) { /* reported below */ } t.remove(); toast(y ? done : 'Copying was blocked by the browser. Select the text and copy it.'); return y; } }
 
@@ -457,10 +483,13 @@ function changes() {
 }
 function issues() {
   const out = [], D = C.parse(S.src), pe = C.checkPath(S.path), have = new Set(S.files.map(dirOf)); if (pe) out.push(['stop', 'File path: ' + pe + '.']); if (!S.src.trim()) out.push(['stop', 'The post is empty.']);
-  if (!D.blocks.some((b) => b.type === 'heading' && b.data.level === 1)) out.push(['note', 'There is no main title (a line that starts with one #).']);
-  for (const l of C.links(D)) if (!/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(l) && !have.has(norm(l))) out.push(['note', 'Linked but not attached: ' + l]);
+  const post = C.isPost(S.path), d = C.readPost(S.src), must = post ? 'stop' : 'note', h1 = D.blocks.some((b) => b.type === 'heading' && b.data.level === 1);
+  if (post && !d) out.push(['stop', 'The post has no details. Use "Add post details" at the top of the Blocks view.']);
+  if (post && d) { if (!d.title.trim() && !d.odd.includes('title')) out.push(['stop', 'Add a title in the post details.']); if (!longDate(d.date) && !d.odd.includes('date')) out.push(['stop', 'Add a date in the post details.']); if (!d.summary && !d.odd.includes('summary')) out.push(['note', 'There is no summary. It shows under the title in the post list and in search engines.']); if (d.draft) out.push(['note', 'This is a draft, so the site will not show it. Anyone can still read it in your public GitHub repository.']); if (h1) out.push(['note', 'The site prints the title from the post details, so remove the main heading or change it to level 2.']); }
+  else if (!h1) out.push(['note', 'There is no main title (a line that starts with one #).']);
+  for (const l of C.links(D)) if (!/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(l) && !have.has(norm(l)) && !/^\.\.\//.test(l)) out.push([S.sent ? 'note' : must, 'Linked but not attached: ' + l]);
   const na = D.blocks.filter((b) => b.type === 'image' && !b.data.alt.trim()).length; if (na) out.push(['note', na + (na > 1 ? ' images have' : ' image has') + ' no alt text. That is fine only for decoration.']);
-  D.blocks.filter((b) => b.type === 'register').forEach((b) => { const e = C.parseRegister(b.data.code).errors; if (e.length) out.push(['note', 'Register diagram, ' + e[0]]); });
+  D.blocks.filter((b) => b.type === 'register').forEach((b) => { const e = C.parseRegister(b.data.code).errors; if (e.length) out.push([must, 'Register diagram, ' + e[0]]); });
   const holes = [...new Set(D.blocks.filter((b) => b.type !== 'code' && b.type !== 'register').flatMap((b) => (S.src.slice(b.start, b.end).match(/\[[^\]\[\n^!]{2,40}\](?![\[(:])/g) || [])).filter((x) => !/^\[[ xX]\]$/.test(x)))]; if (holes.length) out.push(['note', 'Placeholders still to fill in: ' + holes.slice(0, 4).join(', ') + (holes.length > 4 ? ' and ' + (holes.length - 4) + ' more' : '') + '.']);
   const un = S.files.filter((f) => !f.keep && !C.links(D).has(dirOf(f))); if (un.length) out.push(['note', 'Not used, so not sent: ' + un.map((f) => f.name).join(', ') + '.']);
   return out;
@@ -468,7 +497,7 @@ function issues() {
 function publish() {
   const b = dialog('Continue on GitHub', true); if (!S.message) S.message = (S.sent ? 'Update ' : 'Add ') + (title() || 'post');
   const list = issues(), stop = list.some((x) => x[0] === 'stop'), files = sending();
-  b.innerHTML = `<p class="lead">This page cannot commit for you. It prepares everything, and you press Commit on GitHub.</p><ol class="steps"><li><h3>Check the post</h3><ul class="chk"></ul></li><li><h3>Write the commit message</h3><div class="row2"><label class="fld wide"><span>Repository (owner/name)</span><input id="g-repo" autocomplete="off" spellcheck="false"></label><label class="fld"><span>Branch</span><input id="g-branch" autocomplete="off" spellcheck="false"></label></div><label class="ck"><input type="checkbox" id="g-sent"> This post is already on GitHub at this file path</label><label class="fld wide"><span>Commit message</span><input id="g-msg" autocomplete="off"></label><label class="fld wide"><span>Extended description (optional)</span><textarea id="g-desc" rows="2"></textarea></label><p class="hint2">Author: GitHub uses the account you are signed in to.</p><fieldset class="ppl"><legend>Co-authors</legend><div id="g-people"></div><button type="button" class="btn" id="g-add">Add co-author</button><p class="hint2">Use the email linked to their GitHub account, or their GitHub noreply address, so they get credit.</p></fieldset><details class="msgp"><summary>Message as GitHub will store it</summary><pre class="plain" id="g-full"></pre></details></li><li><h3>Send it to GitHub</h3><div id="g-send"></div></li><li><h3>When you have committed</h3><p>GitHub does not tell this page, so tell it yourself. Changes will then compare with this version.</p><button type="button" class="btn" id="g-done">I committed it on GitHub</button></li></ol>`;
+  b.innerHTML = `<p class="lead">This page cannot commit for you. It prepares everything, and you press Commit on GitHub.</p><ol class="steps"><li><h3>Check the post</h3><ul class="chk"></ul></li><li><h3>Write the commit message</h3><div class="row2"><label class="fld wide"><span>Repository (owner/name)</span><input id="g-repo" autocomplete="off" spellcheck="false"></label><label class="fld"><span>Branch</span><input id="g-branch" autocomplete="off" spellcheck="false"></label></div><label class="ck"><input type="checkbox" id="g-sent"> This post is already on GitHub at this file path</label><label class="fld wide"><span>Commit message</span><input id="g-msg" autocomplete="off"></label><label class="fld wide"><span>Extended description (optional)</span><textarea id="g-desc" rows="2"></textarea></label><p class="hint2">Author: GitHub uses the account you are signed in to.</p><fieldset class="ppl"><legend>Co-authors</legend><div id="g-people"></div><button type="button" class="btn" id="g-add">Add co-author</button><p class="hint2">Use the email linked to their GitHub account, or their GitHub noreply address, so they get credit.</p></fieldset><details class="msgp"><summary>Message as GitHub will store it</summary><pre class="plain" id="g-full"></pre></details></li><li><h3>Send it to GitHub</h3><div id="g-send"></div></li><li><h3>When you have committed</h3><p>GitHub does not tell this page, so tell it yourself. Changes will then compare with this version. If this is a post, the site shows it a few minutes after you commit.</p><button type="button" class="btn" id="g-done">I committed it on GitHub</button></li></ol>`;
   const u = b.querySelector('.chk'); (list.length ? list : [['good', 'Nothing to fix.']]).forEach(([k, t]) => { const li = el(`<li class="is-${k}"></li>`); li.textContent = (k === 'stop' ? 'Must fix: ' : k === 'note' ? 'Check: ' : '') + t; u.append(li); });
   const bind = (id, k) => { const x = $(id); x.value = S[k]; x.oninput = () => { S[k] = x.value; Store.soon(); send(); }; }; $('g-sent').checked = S.sent; $('g-sent').onchange = () => { S.sent = $('g-sent').checked; const o = title() || 'post'; if (/^(Add|Update) /.test(S.message) && S.message.replace(/^(Add|Update) /, '') === o) { S.message = (S.sent ? 'Update ' : 'Add ') + o; $('g-msg').value = S.message; } Store.soon(); send(); }; bind('g-repo', 'repo'); bind('g-branch', 'branch'); bind('g-msg', 'message'); bind('g-desc', 'description');
   const people = (focus) => {
@@ -499,7 +528,7 @@ function publish() {
 async function copies() {
   const b = dialog('Earlier copies', true); let r = []; try { r = (await Store.all()).filter((x) => x.id !== 'current').sort((a, c) => c.time - a.time); } catch (e) { b.append(el('<p class="lead">This browser is not letting the page keep copies.</p>')); return; }
   b.append(el('<p class="lead">Kept in this browser only. Clearing browser data removes them, so download anything important.</p>')); if (!r.length) b.append(el('<p>No earlier copies yet.</p>')); const u = el('<ul class="cps"></ul>'); b.append(u);
-  r.forEach((x) => { const li = el('<li><span class="fn"><b></b><small></small></span><button type="button" class="btn">Open</button><button type="button" class="btn">Delete</button></li>'), h = C.parse(x.src).blocks.find((k) => k.type === 'heading'); li.querySelector('b').textContent = h ? h.data.text : 'Untitled'; li.querySelector('small').textContent = x.label + ' \u00b7 ' + new Date(x.time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); const [o, d] = li.querySelectorAll('button'); o.onclick = async () => { if (!await swap('Before opening a copy')) return; load(x); Store.save(); dlg.close(); all(); }; d.onclick = async () => { if (d.textContent === 'Delete') { d.textContent = 'Delete for good?'; return; } await Store.run('readwrite', (s) => s.delete(x.id)); li.remove(); }; u.append(li); });
+  r.forEach((x) => { const li = el('<li><span class="fn"><b></b><small></small></span><button type="button" class="btn">Open</button><button type="button" class="btn">Delete</button></li>'), h = C.parse(x.src).blocks.find((k) => k.type === 'heading'), pd = C.readPost(x.src); li.querySelector('b').textContent = pd && pd.title || (h ? h.data.text : 'Untitled'); li.querySelector('small').textContent = x.label + ' \u00b7 ' + new Date(x.time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); const [o, d] = li.querySelectorAll('button'); o.onclick = async () => { if (!await swap('Before opening a copy')) return; load(x); Store.save(); dlg.close(); all(); }; d.onclick = async () => { if (d.textContent === 'Delete') { d.textContent = 'Delete for good?'; return; } await Store.run('readwrite', (s) => s.delete(x.id)); li.remove(); }; u.append(li); });
 }
 async function swap(label) { if (S.src === S.base && !S.files.length) return true; const y = await Store.archive(label); if (!y) toast('This browser cannot keep a copy, so nothing was replaced. Download your post first.', 'Download .zip', saveZip, true); return y; }
 function keys() {
@@ -507,25 +536,27 @@ function keys() {
 }
 function moreMenu() {
   if (!menu.hidden && menu.dataset.k === 'more') return menuOff(); menu.dataset.k = 'more'; menu.innerHTML = '<ul role="menu" aria-label="More actions"></ul>'; const u = menu.firstChild;
-  [['New post', async () => { if (!await swap('Before a new post')) return; start('# Untitled post\n\nWrite here\n', []); }], ['Open a .md file', () => $('open').click()], ['Download .md', () => saveFile(parts().name, new Blob([S.src], { type: 'text/markdown' }))], ['Download .zip with files', saveZip], ['Copy Markdown', () => copy(S.src, 'Markdown copied')], ['Show changes', changes], ['Earlier copies', copies], ['Open the sample post', async () => { if (await swap('Before the sample')) sample(); }], ['Keyboard shortcuts', keys]].forEach(([t, f]) => { const b = el('<li role="none"><button type="button" role="menuitem"></button></li>'); b.firstChild.textContent = t; b.firstChild.onclick = () => { menuOff(); f(); }; u.append(b); });
+  [['New post', async () => { if (!await swap('Before a new post')) return; fresh(); }], ['Open a .md file', () => $('open').click()], ['Download .md', () => saveFile(parts().name, new Blob([S.src], { type: 'text/markdown' }))], ['Download .zip with files', saveZip], ['Copy Markdown', () => copy(S.src, 'Markdown copied')], ['Show changes', changes], ['Earlier copies', copies], ['Open the sample post', async () => { if (await swap('Before the sample')) sample(); }], ['Keyboard shortcuts', keys]].forEach(([t, f]) => { const b = el('<li role="none"><button type="button" role="menuitem"></button></li>'); b.firstChild.textContent = t; b.firstChild.onclick = () => { menuOff(); f(); }; u.append(b); });
   u.onkeydown = (e) => { const bs = [...u.querySelectorAll('button')], d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); bs[(bs.indexOf(document.activeElement) + d + bs.length) % bs.length].focus(); } if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); menuOff(); $('more').focus(); } };
   $('more').setAttribute('aria-expanded', 'true'); place($('more')); u.querySelector('button').focus();
 }
 
 /* ---- Start ---- */
-function start(src, files, path) { Object.assign(S, { src, base: src, files, path: path || 'posts/' + (slugName_(src) || 'untitled') + '/index.md', message: '', description: '', people: [], sent: false, allow: false }); undo = []; redo = []; ses = null; sel = 0; Store.soon(); all(); }
-const slugName_ = (src) => { const h = C.parse(src).blocks.find((b) => b.type === 'heading'); return h ? C.slug(h.data.text.replace(/[*_`~]/g, '')).slice(0, 60) : ''; };
+const today = () => { const t = new Date(), z = (n) => String(n).padStart(2, '0'); return t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()); };
+function fresh() { S.view = 'blocks'; start('---\ntitle: ""\ndate: ' + today() + '\n---\n\nWrite here\n', []); S.auto = true; edit(0); }
+function start(src, files, path) { Object.assign(S, { src, base: src, files, auto: false, path: path || C.postPath(title_(src)), message: '', description: '', people: [], sent: false, allow: false }); undo = []; redo = []; ses = null; sel = 0; Store.soon(); all(); }
+const title_ = (src) => { const d = C.readPost(src); if (d) return d.title; const h = C.parse(src).blocks.find((b) => b.type === 'heading'); return h ? h.data.text : ''; };
 function sample() {
-  const led = /```c led\.c\n([\s\S]*?)```/.exec(RLSample)[1], f = (name, text, type) => { const blob = new Blob([text], { type }); return { name, size: blob.size, type, blob }; };
-  start(RLSample, [f('odr-vs-bsrr.svg', LEDSVG, 'image/svg+xml'), f('led.c', led, 'text/x-c')], 'posts/toggle-a-gpio/index.md');
+  const led = /```c \{file="led\.c"\}\n([\s\S]*?)```/.exec(RLSample)[1], f = (name, text, type) => { const blob = new Blob([text], { type }); return { name, size: blob.size, type, blob }; };
+  start(RLSample, [f('odr-vs-bsrr.svg', LEDSVG, 'image/svg+xml'), f('led.c', led, 'text/x-c')], 'content/posts/toggle-a-gpio/index.md');
 }
 $('theme').innerHTML = svg(I.moon, 18); $('more').innerHTML = svg(I.more, 18);
 $('theme').onclick = () => { S.theme = app.dataset.theme === 'dark' ? 'light' : 'dark'; Store.soon(); if (ses) finish(false); all(); };
 $('design').onchange = (e) => { S.design = e.target.value; try { history.replaceState(null, '', '#' + S.design); } catch (x) { /* the design still changes */ } Store.soon(); if (ses) finish(false); all(); };
-$('path').oninput = (e) => { S.path = e.target.value.trim(); pathCheck(); Store.soon(); };
+$('path').oninput = (e) => { S.path = e.target.value.trim(); S.auto = false; pathCheck(); Store.soon(); };
 $('more').onclick = moreMenu; $('go').onclick = publish; $('changes').onclick = changes;
 document.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => go(b.dataset.v); b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const v = ['write', 'blocks', 'preview'], n = v[(v.indexOf(S.view) + d + 3) % 3]; go(n); $('t-' + n).focus(); }; });
-$('open').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let t; try { t = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await f.arrayBuffer()); } catch (x) { toast(f.name + ' is not saved as UTF-8 text, so opening it would damage it. Nothing was changed.', null, null, true); return; } if (await swap('Before opening ' + f.name)) start(t, [], 'posts/' + C.safeName(f.name, [])); };
+$('open').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let t; try { t = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await f.arrayBuffer()); } catch (x) { toast(f.name + ' is not saved as UTF-8 text, so opening it would damage it. Nothing was changed.', null, null, true); return; } if (await swap('Before opening ' + f.name)) start(t, [], /^index\.md$/i.test(f.name) ? undefined : 'content/posts/' + C.safeName(f.name, []).replace(/\.(md|markdown)$/i, '') + '/index.md'); };
 document.addEventListener('keydown', (e) => {
   const m = MAC ? e.metaKey : e.ctrlKey, k = e.key.toLowerCase(); if (!m || e.altKey) return;
   if (k === 's') { e.preventDefault(); if (!dlg.open) publish(); return; } if (dlg.open) return;
@@ -541,7 +572,7 @@ if (window.claude && claude.use) claude.use('downloads').then((d) => { Down = d 
 (async () => {
   let r = null; try { await Store.open(); r = await Store.get('current'); } catch (e) { /* the first save reports it */ }
   const h = location.hash.slice(1);
-  if (r) { load(r); Store.rev = r.rev; status('Saved in this browser'); } else sample();
-  if (DESIGNS.includes(h)) S.design = h; all(); document.documentElement.dataset.ready = '1';
+  if (r) { load(r); Store.rev = r.rev; status('Saved in this browser'); } else if (h === 'sample') sample(); else { fresh(); finish(false); }
+  if (DESIGNS.includes(h)) S.design = h; all(); if (!r && h !== 'sample') edit(0); document.documentElement.dataset.ready = '1';
 })();
 }

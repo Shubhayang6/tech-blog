@@ -1,0 +1,65 @@
+baseURL = "https://shubhayanghosh.com/"
+title = "Register Level"
+locale = "en"
+enableRobotsTXT = true
+capitalizeListTitles = false
+buildFuture = true # a post dated today shows at once, whatever the time zone
+
+[params]
+  owner = "Shubhayan Ghosh"
+  line = "Embedded software engineer. I write about how hardware behaves when you talk to it directly."
+  description = "Notes on embedded systems by Shubhayan Ghosh: registers, drivers, runtimes and in-vehicle networks."
+  github = "https://github.com/Shubhayang6"
+  linkedin = "https://linkedin.com/in/ghoshshubhayan"
+
+[taxonomies]
+  topic = "topics"
+  tag = "tags"
+  series = "series"
+
+[pagination]
+  pagerSize = 10
+
+[outputs]
+  home = ["html", "rss", "json"]
+  section = ["html"]
+  taxonomy = ["html"]
+  term = ["html"]
+
+[[menus.main]]
+  name = "Posts"
+  pageRef = "/posts"
+  weight = 1
+[[menus.main]]
+  name = "Series"
+  pageRef = "/series"
+  weight = 2
+[[menus.main]]
+  name = "Projects"
+  pageRef = "/projects"
+  weight = 3
+[[menus.main]]
+  name = "About"
+  pageRef = "/about"
+  weight = 4
+
+[markup.goldmark.renderer]
+  unsafe = true # needed for collapsible <details> sections; only you write the posts
+[markup.goldmark.extensions.typographer]
+  disable = true # keeps "--" and quotes as typed, like the editor preview
+[markup.goldmark.parser]
+  wrapStandAloneImageWithinParagraph = false
+[markup.highlight]
+  noClasses = false
+[markup.tableOfContents]
+  startLevel = 2
+  endLevel = 3
+
+# The editor is served as it is, at /editor/
+[module]
+  [[module.mounts]]
+    source = "static"
+    target = "static"
+  [[module.mounts]]
+    source = "editor"
+    target = "static/editor"
