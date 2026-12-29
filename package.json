@@ -1,0 +1,11 @@
+{
+  "name": "tech-blog",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8000 --directory editor",
+    "test": "node --test tests/core.test.js && node tests/ui.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

@@ -1,0 +1,4 @@
+markdown-it 14.3.4, MIT, https://github.com/markdown-it/markdown-it
+markdown-it-footnote 4.0.0, MIT, https://github.com/markdown-it/markdown-it-footnote
+DOMPurify 3.5.1, Apache-2.0 or MPL-2.0, https://github.com/cure53/DOMPurify
+Base design values from PaperMod, MIT, Copyright (c) 2020 nanxiaobei and adityatelange, Copyright (c) 2021-2026 adityatelange

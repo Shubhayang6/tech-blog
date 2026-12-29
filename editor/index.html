@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Register Level editor</title>
+<meta name="claude:search" content="A Markdown editor for an embedded systems blog. Write in Markdown, build the post from blocks, preview it in five monochrome designs, attach files, add co-authors, then hand the post to GitHub or download it as a zip. Similar to the file editor on GitHub.">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;display=swap">
+<link rel="stylesheet" href="options.css">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<div class="rl ed" id="app" data-o="workbench" data-theme="light" data-page="edit" data-focus="true" data-view="blocks">
+<a class="skip" href="#canvas">Skip to the post</a>
+<header class="eh">
+<span class="logo">Register Level</span>
+<label class="path"><span class="sr">File path in the repository</span><input id="path" spellcheck="false" autocomplete="off" aria-describedby="patherr"></label>
+<span class="saved" id="saved" role="status">Opening…</span>
+<div class="eh-r">
+<button type="button" class="tb" id="changes">Changes</button>
+<label class="pick"><span class="sr">Design</span><select id="design"><option value="baseline">Baseline</option><option value="workbench">Workbench</option><option value="datasheet">Datasheet</option><option value="marginalia">Marginalia</option><option value="sheet">Sheet</option></select></label>
+<button type="button" class="tb" id="theme" aria-label="Switch between light and dark"></button>
+<button type="button" class="tb" id="more" aria-haspopup="menu" aria-expanded="false" aria-label="More actions"></button>
+<button type="button" class="go" id="go" aria-label="Continue on GitHub"><span>Continue on&nbsp;</span>GitHub</button>
+</div>
+</header>
+<div class="et">
+<div class="tabs" role="tablist" aria-label="View">
+<button type="button" role="tab" id="t-write" data-v="write" aria-controls="canvas">Write</button>
+<button type="button" role="tab" id="t-blocks" data-v="blocks" aria-controls="canvas">Blocks</button>
+<button type="button" role="tab" id="t-preview" data-v="preview" aria-controls="canvas">Preview</button>
+</div>
+<div class="bar2" role="toolbar" aria-label="Formatting" id="tools"></div>
+</div>
+<div class="em">
+<aside class="side" aria-label="Post">
+<nav class="outline" aria-label="Outline"><h2>Outline</h2><ol id="outline"></ol></nav>
+<section class="files" aria-label="Files"><h2>Files <span id="fcount"></span></h2><ul id="files"></ul><button type="button" class="btn" id="attach">Attach files</button></section>
+</aside>
+<div class="canvas" id="canvas" role="tabpanel" tabindex="-1">
+<p class="err" id="patherr" hidden></p>
+<div id="banner"></div>
+<div id="view"></div>
+</div>
+</div>
+<div class="dropmsg" aria-hidden="true">Drop to attach</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="sr" id="say" role="status"></div>
+<div class="menu2" id="menu" hidden></div>
+<input type="file" id="pick" multiple hidden><input type="file" id="open" accept=".md,.markdown,text/markdown" hidden>
+<dialog class="dlg ed-dlg" id="dlg" aria-labelledby="dlg-t"></dialog>
+</div>
+<script src="markdown-it.min.js"></script>
+<script src="markdown-it-footnote.min.js"></script>
+<script src="purify.min.js"></script>
+<script src="sample.js"></script>
+<script src="core.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>
